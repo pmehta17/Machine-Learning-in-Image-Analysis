@@ -151,12 +151,12 @@
                             <rect x="385" y="50" width="160" height="140" fill="white" stroke="#2d3748" strokeWidth="2" rx="8" />
                             <text x="465" y="75" fontSize="13" fontWeight="bold" fill="#2d3748" textAnchor="middle">Random Masking</text>
                             
-                            {/* Visible patches (25%) */}
+                            {/* Visible patches (12.5%) */}
                             <rect x="395" y="85" width="140" height="45" fill={colors.visible} opacity="0.2" rx="4" />
                             <text x="415" y="103" fontSize="11" fontWeight="bold" fill={colors.visible}>Visible (12.5%)</text>
                             <text x="415" y="118" fontSize="9" fill="#2d3748">Kept for encoder</text>
                             
-                            {/* Masked patches (75%) */}
+                            {/* Masked patches (87.5%) */}
                             <rect x="395" y="135" width="140" height="45" fill={colors.masked} opacity="0.2" rx="4" />
                             <text x="415" y="153" fontSize="11" fontWeight="bold" fill={colors.masked}>Masked (87.5%)</text>
                             <text x="415" y="168" fontSize="9" fill="#2d3748">Dropped from encoder</text>
@@ -219,7 +219,7 @@
                             <rect x="360" y="670" width="210" height="55" fill="#2d3748" opacity="0.1" rx="6" />
                             <text x="465" y="690" fontSize="12" fontWeight="bold" fill="#2d3748" textAnchor="middle">MSE Loss</text>
                             <text x="465" y="708" fontSize="9" fill="#4a5568" textAnchor="middle">Computed only on</text>
-                            <text x="465" y="720" fontSize="9" fill={colors.masked} fontWeight="bold" textAnchor="middle">masked patches (75%)</text>
+                            <text x="465" y="720" fontSize="9" fill={colors.masked} fontWeight="bold" textAnchor="middle">masked patches (87.5%)</text>
                         </g>
                         
                         {/* ========== DOWNSTREAM APPLICATIONS ========== */}
@@ -341,7 +341,7 @@
                             <rect x="50" y="765" width="280" height="60" fill="#edf2f7" rx="6" />
                             <text x="60" y="785" fontSize="11" fontWeight="bold" fill="#2d3748">Key Design Choices:</text>
                             <text x="60" y="803" fontSize="9" fill="#4a5568">• Fixed position embeddings prevent overfitting</text>
-                            <text x="60" y="818" fontSize="9" fill="#4a5568">• Encoder processes only 25% of tokens (efficiency)</text>
+                            <text x="60" y="818" fontSize="9" fill="#4a5568">• Encoder processes only 12.5% of tokens (efficiency)</text>
                         </g>
                         
                         <g>
@@ -393,11 +393,11 @@
                         </div>
                         <div className="legend-item">
                             <div className="legend-box" style={{backgroundColor: colors.visible}}></div>
-                            <span>Visible Patches (25%)</span>
+                            <span>Visible Patches (12.5%)</span>
                         </div>
                         <div className="legend-item">
                             <div className="legend-box" style={{backgroundColor: colors.masked}}></div>
-                            <span>Masked Patches (75%)</span>
+                            <span>Masked Patches (87.5%)</span>
                         </div>
                         <div className="legend-item">
                             <div className="legend-box" style={{backgroundColor: colors.encoder}}></div>
