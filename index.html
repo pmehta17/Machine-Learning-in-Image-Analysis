@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MAE Medical Imaging Architecture</title>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        #root {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        .container {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+        h1 {
+            text-align: center;
+            color: #2d3748;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+        .subtitle {
+            text-align: center;
+            color: #718096;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+        svg {
+            display: block;
+            margin: 0 auto;
+        }
+        .legend {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin-top: 25px;
+            flex-wrap: wrap;
+        }
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            color: #4a5568;
+        }
+        .legend-box {
+            width: 20px;
+            height: 20px;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+    
+    <script type="text/babel">
+        const MAEArchitecture = () => {
+            const width = 1370;
+            const height = 1000;
+            
+            // Colors
+            const colors = {
+                input: '#4299e1',
+                visible: '#48bb78',
+                masked: '#ed8936',
+                encoder: '#9f7aea',
+                decoder: '#f56565',
+                output: '#38b2ac',
+                finetune: '#805ad5'
+            };
+            
+            return (
+                <div className="container">
+                    <h1>Masked Autoencoder (MAE) for Medical Imaging</h1>
+                    <p className="subtitle">Pre-training Pipeline → Three Downstream Tasks: Classification, Multi-Organ Segmentation, Brain Tumor Segmentation</p>
+                    
+                    <svg width={width} height={height} style={{border: '1px solid #e2e8f0', borderRadius: '8px'}}>
+                        <defs>
+                            {/* Arrow markers */}
+                            <marker id="arrowhead" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+                                <polygon points="0 0, 10 3, 0 6" fill="#4a5568" />
+                            </marker>
+                            <marker id="arrowGreen" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+                                <polygon points="0 0, 10 3, 0 6" fill="#48bb78" />
+                            </marker>
+                            <marker id="arrowRed" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+                                <polygon points="0 0, 10 3, 0 6" fill="#f56565" />
+                            </marker>
+                            <marker id="arrowOrange" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+                                <polygon points="0 0, 10 3, 0 6" fill="#ed8936" />
+                            </marker>
+                            <marker id="arrowMasked" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+                                <polygon points="0 0, 10 3, 0 6" fill="#ed8936" />
+                            </marker>
+                            
+                            {/* Gradient for decoder */}
+                            <linearGradient id="decoderGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                                <stop offset="0%" style={{stopColor: colors.decoder, stopOpacity: 0.8}} />
+                                <stop offset="100%" style={{stopColor: colors.decoder, stopOpacity: 0.4}} />
+                            </linearGradient>
+                        </defs>
+                        
+                        {/* Title Sections */}
+                        <text x="250" y="30" fontSize="18" fontWeight="bold" fill="#2d3748">Pre-training Phase</text>
+                        <text x="1020" y="30" fontSize="18" fontWeight="bold" fill="#2d3748">Downstream Applications</text>
+                        
+                        {/* Divider line */}
+                        <line x1="660" y1="50" x2="660" y2="950" stroke="#cbd5e0" strokeWidth="2" strokeDasharray="5,5" />
+                        
+                        {/* ========== PRE-TRAINING PATHWAY ========== */}
+                        
+                        {/* Step 1: Input Image */}
+                        <rect x="50" y="70" width="100" height="100" fill={colors.input} rx="8" opacity="0.9" />
+                        <text x="100" y="125" fontSize="14" fontWeight="bold" fill="white" textAnchor="middle">3D Volume</text>
+                        <text x="100" y="145" fontSize="11" fill="white" textAnchor="middle">H×W×D×C</text>
+                        
+                        {/* Arrow to patchify */}
+                        <line x1="150" y1="120" x2="190" y2="120" stroke="#4a5568" strokeWidth="2" markerEnd="url(#arrowhead)" />
+                        <text x="170" y="110" fontSize="10" fill="#4a5568" textAnchor="middle">Patchify</text>
+                        
+                        {/* Step 2: Patches with Position Embedding */}
+                        <g>
+                            <rect x="200" y="70" width="140" height="100" fill="white" stroke={colors.input} strokeWidth="2" rx="8" />
+                            <text x="270" y="95" fontSize="13" fontWeight="bold" fill="#2d3748" textAnchor="middle">Patch Sequence</text>
+                            
+                            {/* Visual patches */}
+                            {[0, 1, 2, 3, 4].map(i => (
+                                <rect key={i} x={210 + i * 25} y="105" width="20" height="20" fill={colors.input} opacity="0.7" rx="2" />
+                            ))}
+                            <text x="270" y="140" fontSize="10" fill="#718096" textAnchor="middle">+ Fixed Sine-Cosine</text>
+                            <text x="270" y="155" fontSize="10" fill="#718096" textAnchor="middle">Position Embeddings</text>
+                        </g>
+                        
+                        {/* Arrow to masking */}
+                        <line x1="340" y1="120" x2="375" y2="120" stroke="#4a5568" strokeWidth="2" markerEnd="url(#arrowhead)" />
+                        
+                        {/* Step 3: Random Masking */}
+                        <g>
+                            <rect x="385" y="50" width="160" height="140" fill="white" stroke="#2d3748" strokeWidth="2" rx="8" />
+                            <text x="465" y="75" fontSize="13" fontWeight="bold" fill="#2d3748" textAnchor="middle">Random Masking</text>
+                            
+                            {/* Visible patches (25%) */}
+                            <rect x="395" y="85" width="140" height="45" fill={colors.visible} opacity="0.2" rx="4" />
+                            <text x="415" y="103" fontSize="11" fontWeight="bold" fill={colors.visible}>Visible (25%)</text>
+                            <text x="415" y="118" fontSize="9" fill="#2d3748">Kept for encoder</text>
+                            
+                            {/* Masked patches (75%) */}
+                            <rect x="395" y="135" width="140" height="45" fill={colors.masked} opacity="0.2" rx="4" />
+                            <text x="415" y="153" fontSize="11" fontWeight="bold" fill={colors.masked}>Masked (75%)</text>
+                            <text x="415" y="168" fontSize="9" fill="#2d3748">Dropped from encoder</text>
+                        </g>
+                        
+                        {/* Arrow from visible to encoder */}
+                        <line x1="465" y1="190" x2="465" y2="235" stroke={colors.visible} strokeWidth="3" markerEnd="url(#arrowhead)" />
+                        <text x="420" y="215" fontSize="10" fill={colors.visible} fontWeight="bold">Visible only</text>
+                        
+                        {/* Step 4: ViT Encoder */}
+                        <g>
+                            <rect x="385" y="240" width="160" height="120" fill={colors.encoder} opacity="0.9" rx="8" />
+                            <text x="465" y="270" fontSize="14" fontWeight="bold" fill="white" textAnchor="middle">ViT Encoder</text>
+                            <text x="465" y="290" fontSize="11" fill="white" textAnchor="middle">(Transformer)</text>
+                            
+                            {/* Transformer blocks */}
+                            <rect x="405" y="300" width="120" height="15" fill="white" opacity="0.3" rx="2" />
+                            <rect x="405" y="320" width="120" height="15" fill="white" opacity="0.3" rx="2" />
+                            <rect x="405" y="340" width="120" height="15" fill="white" opacity="0.3" rx="2" />
+                            
+                            <text x="465" y="313" fontSize="9" fill="white" textAnchor="middle">Self-Attention Layers</text>
+                        </g>
+                        
+                        {/* Arrow from encoder to decoder - FIXED */}
+                        <line x1="465" y1="360" x2="465" y2="415" stroke={colors.encoder} strokeWidth="2" markerEnd="url(#arrowhead)" />
+                        <text x="485" y="390" fontSize="9" fill="#2d3748">Encoded</text>
+                        
+                        {/* Mask tokens path - cleaner curved path */}
+                        <path d="M 540 160 Q 580 280 465 415" stroke={colors.masked} strokeWidth="1.5" strokeDasharray="4,3" markerEnd="url(#arrowMasked)" opacity="0.7" fill="none" />
+                        <text x="565" y="240" fontSize="9" fill={colors.masked} fontWeight="bold">[MASK]</text>
+                        
+                        {/* Step 5: Lightweight Decoder */}
+                        <g>
+                            <rect x="385" y="420" width="160" height="100" fill="url(#decoderGrad)" rx="8" />
+                            <text x="465" y="445" fontSize="14" fontWeight="bold" fill="white" textAnchor="middle">Lightweight</text>
+                            <text x="465" y="463" fontSize="14" fontWeight="bold" fill="white" textAnchor="middle">Decoder</text>
+                            
+                            <text x="465" y="485" fontSize="9" fill="white" textAnchor="middle">Encoded + [MASK]</text>
+                            <text x="465" y="500" fontSize="9" fill="white" textAnchor="middle" opacity="0.8">Reconstruct masked</text>
+                        </g>
+                        
+                        {/* Arrow to reconstruction */}
+                        <line x1="465" y1="520" x2="465" y2="555" stroke={colors.output} strokeWidth="2" markerEnd="url(#arrowhead)" />
+                        
+                        {/* Step 6: Reconstructed Output */}
+                        <g>
+                            <rect x="385" y="560" width="160" height="90" fill={colors.output} opacity="0.9" rx="8" />
+                            <text x="465" y="590" fontSize="13" fontWeight="bold" fill="white" textAnchor="middle">Reconstruction</text>
+                            
+                            {/* Visual output patches */}
+                            {[0, 1, 2, 3, 4].map(i => (
+                                <rect key={i} x={405 + i * 28} y="600" width="24" height="24" fill="white" opacity="0.4" rx="2" />
+                            ))}
+                            
+                            <text x="465" y="640" fontSize="9" fill="white" textAnchor="middle">Predicted pixel values</text>
+                        </g>
+                        
+                        {/* Loss calculation */}
+                        <g>
+                            <rect x="360" y="670" width="210" height="55" fill="#2d3748" opacity="0.1" rx="6" />
+                            <text x="465" y="690" fontSize="12" fontWeight="bold" fill="#2d3748" textAnchor="middle">MSE Loss</text>
+                            <text x="465" y="708" fontSize="9" fill="#4a5568" textAnchor="middle">Computed only on</text>
+                            <text x="465" y="720" fontSize="9" fill={colors.masked} fontWeight="bold" textAnchor="middle">masked patches (75%)</text>
+                        </g>
+                        
+                        {/* ========== DOWNSTREAM APPLICATIONS ========== */}
+                        
+                        {/* Transfer arrow */}
+                        <path d="M 545 300 L 695 300" stroke={colors.finetune} strokeWidth="3" markerEnd="url(#arrowhead)" strokeDasharray="8,4" />
+                        <text x="620" y="290" fontSize="10" fontWeight="bold" fill={colors.finetune} textAnchor="middle">Transfer Weights</text>
+                        <text x="620" y="318" fontSize="8" fill="#718096" textAnchor="middle">(Decoder discarded)</text>
+                        
+                        {/* Central Pre-trained Encoder for downstream */}
+                        <g>
+                            <rect x="705" y="250" width="140" height="100" fill={colors.encoder} opacity="0.9" rx="8" />
+                            <text x="775" y="285" fontSize="13" fontWeight="bold" fill="white" textAnchor="middle">Pre-trained</text>
+                            <text x="775" y="303" fontSize="13" fontWeight="bold" fill="white" textAnchor="middle">ViT Encoder</text>
+                            
+                            {/* Transformer blocks */}
+                            <rect x="720" y="315" width="110" height="12" fill="white" opacity="0.3" rx="2" />
+                            <rect x="720" y="330" width="110" height="12" fill="white" opacity="0.3" rx="2" />
+                        </g>
+                        
+                        {/* Input for downstream */}
+                        <rect x="705" y="100" width="140" height="70" fill={colors.input} opacity="0.2" rx="8" stroke={colors.input} strokeWidth="2" />
+                        <text x="775" y="130" fontSize="11" fontWeight="bold" fill="#2d3748" textAnchor="middle">Full Input Volume</text>
+                        <text x="775" y="148" fontSize="9" fill="#718096" textAnchor="middle">(No masking)</text>
+                        
+                        <line x1="775" y1="170" x2="775" y2="245" stroke="#4a5568" strokeWidth="2" markerEnd="url(#arrowhead)" />
+                        
+                        {/* TASK 1: Lung Disease Classification */}
+                        <g>
+                            <rect x="890" y="90" width="240" height="240" fill="#48bb78" opacity="0.15" rx="8" stroke="#48bb78" strokeWidth="2" />
+                            <text x="1010" y="115" fontSize="14" fontWeight="bold" fill="#2d3748" textAnchor="middle">Task 1: Classification</text>
+                            <text x="1010" y="133" fontSize="11" fill="#4a5568" textAnchor="middle">Lung Disease (ChestX-ray14)</text>
+                            
+                            {/* Example icon */}
+                            <rect x="905" y="145" width="55" height="55" fill="#48bb78" opacity="0.3" rx="4" />
+                            <text x="932" y="178" fontSize="20" fill="#2d3748" textAnchor="middle">🫁</text>
+                            
+                            <text x="1000" y="158" fontSize="9" fill="#2d3748" fontWeight="bold">Multi-label (14 classes):</text>
+                            <text x="1000" y="172" fontSize="8" fill="#4a5568">Cardiomegaly, Pneumonia,</text>
+                            <text x="1000" y="184" fontSize="8" fill="#4a5568">Edema, Atelectasis, etc.</text>
+                            
+                            <rect x="905" y="210" width="200" height="55" fill="white" stroke="#48bb78" strokeWidth="1" rx="4" />
+                            <text x="915" y="224" fontSize="9" fill="#2d3748" fontWeight="bold">Architecture:</text>
+                            <text x="915" y="236" fontSize="8" fill="#4a5568">ViT Encoder (2D images)</text>
+                            <text x="915" y="247" fontSize="8" fill="#4a5568">[CLS] token → Linear head</text>
+                            <text x="915" y="258" fontSize="8" fill="#4a5568">Binary cross-entropy loss</text>
+                            
+                            <rect x="905" y="273" width="200" height="40" fill="#48bb78" opacity="0.2" rx="4" />
+                            <text x="1005" y="288" fontSize="9" fontWeight="bold" fill="#2d3748" textAnchor="middle">Evaluation: mAUC</text>
+                            <text x="1005" y="303" fontSize="8" fill="#4a5568" textAnchor="middle">Mean AUC across 14 classes</text>
+                        </g>
+                        
+                        {/* Arrow to classification */}
+                        <path d="M 845 300 L 890 200" stroke="#48bb78" strokeWidth="2" markerEnd="url(#arrowGreen)" />
+                        
+                        {/* TASK 2: Multi-Organ Segmentation */}
+                        <g>
+                            <rect x="1150" y="90" width="210" height="250" fill="#f56565" opacity="0.15" rx="8" stroke="#f56565" strokeWidth="2" />
+                            <text x="1255" y="115" fontSize="14" fontWeight="bold" fill="#2d3748" textAnchor="middle">Task 2: Multi-Organ</text>
+                            <text x="1255" y="133" fontSize="11" fill="#4a5568" textAnchor="middle">Abdomen (BTCV)</text>
+                            
+                            {/* Example icon */}
+                            <rect x="1165" y="145" width="55" height="55" fill="#f56565" opacity="0.3" rx="4" />
+                            <text x="1192" y="178" fontSize="20" fill="#2d3748" textAnchor="middle">🫀</text>
+                            
+                            <text x="1255" y="158" fontSize="9" fill="#2d3748" fontWeight="bold">13 Organs (3D CT):</text>
+                            <text x="1255" y="172" fontSize="8" fill="#4a5568">Spleen, liver, kidneys,</text>
+                            <text x="1255" y="184" fontSize="8" fill="#4a5568">stomach, pancreas, etc.</text>
+                            
+                            <rect x="1165" y="210" width="180" height="70" fill="white" stroke="#f56565" strokeWidth="1" rx="4" />
+                            <text x="1175" y="224" fontSize="9" fill="#2d3748" fontWeight="bold">Architecture (UNETR):</text>
+                            <text x="1175" y="236" fontSize="8" fill="#4a5568">3D ViT Encoder (pre-trained)</text>
+                            <text x="1175" y="247" fontSize="8" fill="#4a5568">Hierarchical skip connections</text>
+                            <text x="1175" y="258" fontSize="8" fill="#4a5568">Conv decoder + upsampling</text>
+                            <text x="1175" y="269" fontSize="8" fill="#4a5568">Loss: Dice + Cross-entropy</text>
+                            
+                            <rect x="1165" y="288" width="180" height="35" fill="#f56565" opacity="0.2" rx="4" />
+                            <text x="1255" y="303" fontSize="9" fontWeight="bold" fill="#2d3748" textAnchor="middle">Evaluation: DSC</text>
+                            <text x="1255" y="315" fontSize="8" fill="#4a5568" textAnchor="middle">Dice Similarity Coefficient</text>
+                        </g>
+                        
+                        {/* Arrow to segmentation */}
+                        <path d="M 845 300 L 1150 200" stroke="#f56565" strokeWidth="2" markerEnd="url(#arrowRed)" />
+                        
+                        {/* TASK 3: Brain Tumor Segmentation */}
+                        <g>
+                            <rect x="890" y="380" width="240" height="270" fill="#ed8936" opacity="0.15" rx="8" stroke="#ed8936" strokeWidth="2" />
+                            <text x="1010" y="405" fontSize="14" fontWeight="bold" fill="#2d3748" textAnchor="middle">Task 3: Pathological</text>
+                            <text x="1010" y="423" fontSize="11" fill="#4a5568" textAnchor="middle">Brain Tumor (MSD BraTS)</text>
+                            
+                            {/* Example icon */}
+                            <rect x="905" y="435" width="55" height="55" fill="#ed8936" opacity="0.3" rx="4" />
+                            <text x="932" y="468" fontSize="20" fill="#2d3748" textAnchor="middle">🧠</text>
+                            
+                            <text x="1000" y="448" fontSize="9" fill="#2d3748" fontWeight="bold">3 Tumor Sub-regions:</text>
+                            <text x="1000" y="462" fontSize="8" fill="#4a5568">• Whole tumor</text>
+                            <text x="1000" y="474" fontSize="8" fill="#4a5568">• Tumor core</text>
+                            <text x="1000" y="486" fontSize="8" fill="#4a5568">• Enhancing tumor</text>
+                            
+                            <rect x="905" y="500" width="200" height="80" fill="white" stroke="#ed8936" strokeWidth="1" rx="4" />
+                            <text x="915" y="514" fontSize="9" fill="#2d3748" fontWeight="bold">Architecture (UNETR):</text>
+                            <text x="915" y="526" fontSize="8" fill="#4a5568">Multi-modal MRI input</text>
+                            <text x="915" y="537" fontSize="8" fill="#4a5568">(T1, T2, FLAIR contrasts)</text>
+                            <text x="915" y="548" fontSize="8" fill="#4a5568">3D ViT Encoder (pre-trained)</text>
+                            <text x="915" y="559" fontSize="8" fill="#4a5568">Skip + Conv decoder</text>
+                            <text x="915" y="570" fontSize="8" fill="#4a5568">Loss: Dice Loss</text>
+                            
+                            <rect x="905" y="588" width="200" height="45" fill="#ed8936" opacity="0.2" rx="4" />
+                            <text x="1005" y="603" fontSize="9" fontWeight="bold" fill="#2d3748" textAnchor="middle">Evaluation: DSC</text>
+                            <text x="1005" y="615" fontSize="8" fill="#4a5568" textAnchor="middle">Per sub-region</text>
+                            <text x="1005" y="625" fontSize="7" fill="#c05621" fontWeight="bold" textAnchor="middle">⚠ Masking ratio: 12.5%</text>
+                        </g>
+                        
+                        {/* Arrow to brain tumor */}
+                        <path d="M 845 300 L 890 520" stroke="#ed8936" strokeWidth="2" markerEnd="url(#arrowOrange)" />
+                        
+                        {/* Key annotations */}
+                        <g>
+                            <rect x="50" y="765" width="280" height="60" fill="#edf2f7" rx="6" />
+                            <text x="60" y="785" fontSize="11" fontWeight="bold" fill="#2d3748">Key Design Choices:</text>
+                            <text x="60" y="803" fontSize="9" fill="#4a5568">• Fixed position embeddings prevent overfitting</text>
+                            <text x="60" y="818" fontSize="9" fill="#4a5568">• Encoder processes only 25% of tokens (efficiency)</text>
+                        </g>
+                        
+                        <g>
+                            <rect x="360" y="765" width="280" height="60" fill="#edf2f7" rx="6" />
+                            <text x="370" y="785" fontSize="11" fontWeight="bold" fill="#2d3748">Pre-training Objective:</text>
+                            <text x="370" y="803" fontSize="9" fill="#4a5568">• Force encoder to learn global anatomical context</text>
+                            <text x="370" y="818" fontSize="9" fill="#4a5568">• Decoder reconstructs from sparse information</text>
+                        </g>
+                        
+                        <g>
+                            <rect x="670" y="765" width="280" height="60" fill="#edf2f7" rx="6" />
+                            <text x="680" y="785" fontSize="11" fontWeight="bold" fill="#2d3748">Transfer Learning:</text>
+                            <text x="680" y="803" fontSize="9" fill="#4a5568">• Encoder weights transfer to 3 tasks</text>
+                            <text x="680" y="818" fontSize="9" fill="#4a5568">• Task-specific heads added for fine-tuning</text>
+                        </g>
+                        
+                        <g>
+                            <rect x="980" y="765" width="380" height="60" fill="#edf2f7" rx="6" />
+                            <text x="990" y="785" fontSize="11" fontWeight="bold" fill="#2d3748">Downstream Performance Benefits:</text>
+                            <text x="990" y="803" fontSize="9" fill="#4a5568">• Reduced labeled data requirements (few-shot learning)</text>
+                            <text x="990" y="818" fontSize="9" fill="#4a5568">• Better generalization across medical imaging modalities</text>
+                        </g>
+                        
+                        {/* Dataset info */}
+                        <g>
+                            <rect x="50" y="850" width="590" height="95" fill="#f7fafc" rx="6" stroke="#cbd5e0" strokeWidth="1" />
+                            <text x="60" y="870" fontSize="12" fontWeight="bold" fill="#2d3748">Datasets Used in the Paper:</text>
+                            <text x="70" y="890" fontSize="9" fill="#4a5568">• <tspan fontWeight="bold">Task 1 - Classification:</tspan> ChestX-ray14 (112,120 frontal-view 2D X-ray images, 14 disease labels)</text>
+                            <text x="70" y="905" fontSize="9" fill="#4a5568">• <tspan fontWeight="bold">Task 2 - Multi-Organ:</tspan> BTCV (30 3D abdominal CT scans with 13 organ annotations)</text>
+                            <text x="70" y="920" fontSize="9" fill="#4a5568">• <tspan fontWeight="bold">Task 3 - Brain Tumor:</tspan> MSD BraTS (484 multi-modal 3D MRI scans, 3 tumor sub-regions)</text>
+                            <text x="70" y="935" fontSize="8" fill="#718096" fontStyle="italic">All tasks use MAE pre-training on unlabeled data, then fine-tune with task-specific labels</text>
+                        </g>
+                        
+                        {/* Performance gains */}
+                        <g>
+                            <rect x="670" y="850" width="670" height="95" fill="#f0fff4" rx="6" stroke="#9ae6b4" strokeWidth="1" />
+                            <text x="680" y="870" fontSize="12" fontWeight="bold" fill="#2d3748">Key Findings from Pre-training:</text>
+                            <text x="690" y="890" fontSize="9" fill="#4a5568">• <tspan fontWeight="bold">Masking Ratio:</tspan> 75% works best for general tasks; 12.5% needed for complex pathological tasks (BraTS)</text>
+                            <text x="690" y="905" fontSize="9" fill="#4a5568">• <tspan fontWeight="bold">Position Encoding:</tspan> Fixed sine-cosine embeddings prevent overfitting vs. learnable embeddings</text>
+                            <text x="690" y="920" fontSize="9" fill="#4a5568">• <tspan fontWeight="bold">Data Efficiency:</tspan> Enables training with limited labeled data (few-shot learning scenarios)</text>
+                            <text x="690" y="935" fontSize="8" fill="#22543d" fontStyle="italic">Transfer learning approach shows consistent improvements across modalities (X-ray, CT, MRI)</text>
+                        </g>
+                    </svg>
+                    
+                    <div className="legend">
+                        <div className="legend-item">
+                            <div className="legend-box" style={{backgroundColor: colors.input}}></div>
+                            <span>Input Data</span>
+                        </div>
+                        <div className="legend-item">
+                            <div className="legend-box" style={{backgroundColor: colors.visible}}></div>
+                            <span>Visible Patches (25%)</span>
+                        </div>
+                        <div className="legend-item">
+                            <div className="legend-box" style={{backgroundColor: colors.masked}}></div>
+                            <span>Masked Patches (75%)</span>
+                        </div>
+                        <div className="legend-item">
+                            <div className="legend-box" style={{backgroundColor: colors.encoder}}></div>
+                            <span>Encoder (ViT)</span>
+                        </div>
+                        <div className="legend-item">
+                            <div className="legend-box" style={{backgroundColor: colors.decoder}}></div>
+                            <span>Decoder (Pre-training)</span>
+                        </div>
+                        <div className="legend-item">
+                            <div className="legend-box" style={{backgroundColor: '#48bb78'}}></div>
+                            <span>Lung Disease Classification</span>
+                        </div>
+                        <div className="legend-item">
+                            <div className="legend-box" style={{backgroundColor: '#f56565'}}></div>
+                            <span>Multi-Organ Segmentation</span>
+                        </div>
+                        <div className="legend-item">
+                            <div className="legend-box" style={{backgroundColor: '#ed8936'}}></div>
+                            <span>Brain Tumor Segmentation</span>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<MAEArchitecture />);
+    </script>
+</body>
+</html>
